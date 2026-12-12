@@ -246,6 +246,11 @@ h2 { font-family: var(--serif); font-weight: 520; font-size: 26px; letter-spacin
 .page { flex: 1; min-height: 0; padding: 28px 32px 48px; overflow: auto; }
 .page-head { display: block; margin-bottom: 18px; }
 .page-head p { color: var(--muted); max-width: 70ch; margin-top: 8px; }
+.download { display: inline-flex; text-decoration: none; margin-bottom: 16px; }
+.steps { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 16px; }
+.steps li { background: white; border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 6px; }
+.steps span, .steps strong { display: block; }
+.steps span { color: var(--muted); }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .filters input, .filters select, .settings input, .term-form input, .term-form select, .try textarea {
   border: 1px solid var(--line);

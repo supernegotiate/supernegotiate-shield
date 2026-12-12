@@ -165,6 +165,54 @@ describe('procurement anonymizer', () => {
     }
   })
 
+  it('tokenizes free-text company and person names and refuses a dishonest zero-leak', () => {
+    const text = 'Quote from Etisalat — contact Ahmed on +971 50 123 4567 for AED 1,250,000'
+    const { sanitized, restored, vault } = shield(text, redactPolicy)
+    expect(sanitized).not.toMatch(/Etisalat|Ahmed|\+971|1,250,000/)
+    expect(sanitized).toContain('[SUPPLIER_1]')
+    expect(sanitized).toContain('[CONTACT_1]')
+    expect(sanitized).toContain('[PHONE_1]')
+    expect(sanitized).toMatch(/\[PRICE_1\]|\[AMOUNT_1\]/)
+    expect(verifyZeroLeak(sanitized, vault, redactPolicy).ok).toBe(true)
+    expect(restored).toBe(text)
+    const empty = createVault(0.7341)
+    const honest = verifyZeroLeak(text, empty, redactPolicy)
+    expect(honest.ok).toBe(false)
+    expect(honest.findings.join(' ')).toMatch(/Etisalat/)
+    expect(honest.findings.join(' ')).toMatch(/Ahmed/)
+  })
+
+  it('keeps ordinary procurement vocabulary in free text', () => {
+    const text = 'Procurement sent the Invoice on Monday in January. Delivery in Dubai. The 5G SKU is priced in AED and USD. Please review the Contract.'
+    const { sanitized, restored } = shield(text, redactPolicy)
+    for (const word of ['Procurement', 'Invoice', 'Monday', 'January', 'Dubai', '5G', 'SKU', 'AED', 'USD', 'Contract']) {
+      expect(sanitized, word).toContain(word)
+    }
+    expect(restored).toBe(text)
+  })
+
+  it('anonymizes names across a multi-paragraph sourcing email', () => {
+    const text = [
+      'Hello team,',
+      '',
+      'Quote from Huawei for the metro radio refresh. Please contact Fatima if the commercial schedule slips.',
+      '',
+      'A second proposal by Ericsson arrived this morning. Omar will walk the buyer through it on Thursday.',
+      'Regards,',
+      'Gaurav',
+    ].join('\n')
+    const { sanitized, restored, vault } = shield(text, scalePolicy, 0.7341)
+    for (const secret of ['Huawei', 'Fatima', 'Ericsson', 'Omar', 'Gaurav']) {
+      expect(sanitized, secret).not.toContain(secret)
+    }
+    expect(sanitized).toContain('Hello team')
+    expect(sanitized).toContain('Thursday')
+    expect(sanitized).toContain('[SUPPLIER_')
+    expect(sanitized).toContain('[CONTACT_')
+    expect(verifyZeroLeak(sanitized, vault, scalePolicy).ok).toBe(true)
+    expect(restored).toBe(text)
+  })
+
   it('demo ranking uses only shielded text and rehydrates to the real leader', () => {
     const sample = getSample('bid-sheet')!
     const { sanitized, vault } = shield(sample.text, scalePolicy, 0.7341)

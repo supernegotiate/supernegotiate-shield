@@ -52,6 +52,12 @@ Send `x-sn-session` from a previous response to keep the same vault. `model: "sh
 
 The in-product **API** tab has curl, JavaScript, and Python examples.
 
+## Chrome extension
+
+`extension/` is a Manifest V3 extension for chatgpt.com, claude.ai, and gemini.google.com. `npm run build` writes `dist/supernegotiate-shield-extension.zip`. The workspace **Extension** tab downloads it from `GET /api/extension/download`. Unzip, turn on Developer mode at `chrome://extensions`, and choose Load unpacked.
+
+The default backend is `https://web-production-1d2d26c8.up.railway.app`. `/api/v1/*` and `/api/extension/*` allow the extension origin, those chat sites, and localhost. If the backend is unreachable, the extension falls back to a local anonymizer.
+
 ## Deploy
 
 Docker and Railway use the included `Dockerfile`.

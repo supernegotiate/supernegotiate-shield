@@ -295,6 +295,38 @@ function Endpoint({ method, path, copy }: { method: string; path: string; copy: 
   )
 }
 
+export function ExtensionPage() {
+  return (
+    <section className="page">
+      <PageHead
+        eyebrow="Chrome and Edge"
+        title="Stay inside ChatGPT, Claude, and Gemini"
+        copy="The Shield bar sits on the composer. It tokenizes the message before Send, and puts real names and prices back into the model reply."
+      />
+      <a className="send download" href="/api/extension/download">
+        Download Chrome Extension (.zip)
+      </a>
+      <ol className="steps">
+        <li>
+          <strong>Unzip</strong>
+          <span>Expand supernegotiate-shield-extension.zip. The folder must contain manifest.json.</span>
+        </li>
+        <li>
+          <strong>Developer mode</strong>
+          <span>Open chrome://extensions and turn on Developer mode.</span>
+        </li>
+        <li>
+          <strong>Load unpacked</strong>
+          <span>Choose the unzipped folder. Pin SuperNegotiate Shield, then open chatgpt.com, claude.ai, or gemini.google.com.</span>
+        </li>
+      </ol>
+      <p className="muted">
+        With Shield On, press Enter or the site Send button. The bar’s Shield & Send does the same thing, and Shield file parses a PDF, Excel, CSV, Word, or text file through the backend and inserts the sanitized text. Use the popup to point at another backend, add terms that must always be anonymized, or clear the session vault. If the hosted backend is unreachable, the extension uses its built-in anonymizer.
+      </p>
+    </section>
+  )
+}
+
 export function SettingsPage() {
   const shield = useShield()
   const [openai, setOpenai] = useState('')

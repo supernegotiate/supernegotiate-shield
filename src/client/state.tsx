@@ -11,7 +11,7 @@ export interface SampleMeta {
   question: string
 }
 
-type View = 'workspace' | 'inspector' | 'audit' | 'api' | 'settings'
+type View = 'workspace' | 'inspector' | 'audit' | 'api' | 'extension' | 'settings'
 
 interface ShieldContextValue {
   view: View

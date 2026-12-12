@@ -1,4 +1,6 @@
+import { detectFreeTextNames, nameTypeLabel } from './lexicon'
 import type { Policy } from './types'
+import { CATEGORY_OF } from './types'
 import { Vault } from './vault'
 
 export interface LeakReport {
@@ -16,8 +18,20 @@ export function verifyZeroLeak(sanitized: string, vault: Vault, policy: Policy):
   }
 
   for (const [token, value] of vault.tokenToValue) {
-    if (value.trim().length < 4) continue
+    if (value.trim().length < 2) continue
     if (present(sanitized, value)) flag(`${token} original value is still in the payload`)
+  }
+  for (const term of policy.customTerms) {
+    if (term.phrase.trim().length >= 2 && present(sanitized, term.phrase)) {
+      flag(`Custom term "${term.phrase}" is still in the payload`)
+    }
+  }
+  if (policy.categories.organizations || policy.categories.people) {
+    for (const hit of detectFreeTextNames(sanitized)) {
+      const category = CATEGORY_OF[hit.type]
+      if (!policy.categories[category]) continue
+      flag(`${nameTypeLabel(hit.type)} name "${hit.value}" is still in the payload`)
+    }
   }
   for (const [shielded, original] of vault.exact) {
     if (original.trim().length < 4) continue

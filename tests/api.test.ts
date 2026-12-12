@@ -31,13 +31,26 @@ describe('shield API', () => {
       const contentType = response.headers['content-type']
       const isJson = typeof contentType === 'string' && contentType.includes('json')
       const json: any = text && isJson ? response.json() : null
-      return { status: response.statusCode, json, text }
+      return { status: response.statusCode, json, text, headers: response.headers }
     }
     return { inject }
   }
 
   afterAll(async () => {
     await Promise.all(apps.map((app) => app.close()))
+  })
+
+  it('allows the Chrome extension origin on the anonymize API', async () => {
+    const { inject } = await client()
+    const origin = 'chrome-extension://abcdefghijklmnopabcdefghijklmnop'
+    const response = await inject('OPTIONS', '/api/v1/anonymize', undefined, {
+      origin,
+      'access-control-request-method': 'POST',
+      'access-control-request-headers': 'content-type, x-sn-session',
+    })
+    expect(response.status).toBe(204)
+    expect(response.headers['access-control-allow-origin']).toBe(origin)
+    expect(String(response.headers['access-control-allow-headers']).toLowerCase()).toContain('x-sn-session')
   })
 
   it('reports health', async () => {

@@ -2,7 +2,7 @@ import { useEffect, useRef, type DragEvent, type FormEvent, type KeyboardEvent }
 import type { ProviderId } from '../shared/types'
 import { HighlightedText, WireText } from './highlight'
 import { Markdown } from './markdown'
-import { AuditPage, ApiPage, PolicyDrawer, SettingsPage } from './panels'
+import { AuditPage, ApiPage, ExtensionPage, PolicyDrawer, SettingsPage } from './panels'
 import { ShieldProvider, useShield } from './state'
 import { ModelMark, PageHead, Pane, ShieldMark, label } from './ui'
 
@@ -39,6 +39,7 @@ function Shell() {
           <NavButton id="inspector" label="Inspector" />
           <NavButton id="audit" label="Audit log" />
           <NavButton id="api" label="API" />
+          <NavButton id="extension" label="Extension" />
         </nav>
         <div className="side-actions">
           <button type="button" className="side-link" onClick={() => shield.setPolicyOpen(true)}>
@@ -72,6 +73,7 @@ function Shell() {
         )}
         {shield.view === 'audit' && <AuditPage />}
         {shield.view === 'api' && <ApiPage />}
+        {shield.view === 'extension' && <ExtensionPage />}
         {shield.view === 'settings' && <SettingsPage />}
       </main>
       {shield.policyOpen && <PolicyDrawer />}
@@ -79,7 +81,7 @@ function Shell() {
   )
 }
 
-function NavButton({ id, label }: { id: 'workspace' | 'inspector' | 'audit' | 'api'; label: string }) {
+function NavButton({ id, label }: { id: 'workspace' | 'inspector' | 'audit' | 'api' | 'extension'; label: string }) {
   const shield = useShield()
   return (
     <button type="button" className={shield.view === id ? 'nav-item active' : 'nav-item'} onClick={() => shield.setView(id)}>

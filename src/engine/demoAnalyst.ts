@@ -235,7 +235,7 @@ function emailBrief(
     '',
     '**Quote.**',
     rfq ? `- Reference: ${rfq}.` : null,
-    ...money.slice(0, 6).map((item) => `- ${doc.slice(Math.max(0, item.start - 42), item.start).replace(/\s+/g, ' ').trim()}: ${item.value}`),
+    ...money.slice(0, 6).map((item) => `- ${contextBefore(doc, item.start)}: ${item.value}`),
     discountPct ? `- Discount: ${discountPct}%.` : '- No discount was stated.',
     net ? `- Net: ${net.value}.` : mode === 'redact' ? '- Net amount is redacted.' : '- Net amount was not labeled.',
     validity ? `- Validity: ${validity} days.` : null,
@@ -292,6 +292,17 @@ function readTokens(doc: string): Map<string, string[]> {
 
 function firstToken(text: string, type: string): string {
   return text.match(new RegExp(`\\[${type}_\\d+\\]`))?.[0] ?? ''
+}
+
+function contextBefore(text: string, start: number): string {
+  let from = Math.max(0, start - 64)
+  if (from > 0) {
+    const prior = text.slice(0, from)
+    const open = prior.lastIndexOf('[')
+    const close = prior.lastIndexOf(']')
+    if (open > close) from = open
+  }
+  return text.slice(from, start).replace(/\s+/g, ' ').trim()
 }
 
 function lineValue(text: string, re: RegExp): string | null {

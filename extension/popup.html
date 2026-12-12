@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>SuperNegotiate Shield</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <span class="mark"></span>
+      <div>
+        <div class="kicker">SuperNegotiate</div>
+        <strong>Shield</strong>
+      </div>
+      <span id="health" class="health">Checking</span>
+    </header>
+    <label class="row">
+      <span>Shield</span>
+      <button id="toggle" type="button"></button>
+    </label>
+    <div class="seg" role="group">
+      <button id="scale" type="button">Ratio scale</button>
+      <button id="redact" type="button">Redact</button>
+    </div>
+    <label>
+      Backend
+      <input id="backend" type="url" spellcheck="false" />
+    </label>
+    <label>
+      Always anonymize
+      <textarea id="terms" rows="3" placeholder="One term per line, e.g. Falcon Backbone"></textarea>
+    </label>
+    <div class="vault-row">
+      <span id="count">0 tokens in this session</span>
+      <button id="clear" type="button">Clear vault</button>
+    </div>
+    <p id="note"></p>
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -1,4 +1,5 @@
 import { classifyHeader, looksLikeTable, parseCsvLocated, renderCell, type HeaderKind, type LocatedCell } from './csv'
+import { detectFreeTextNames } from './lexicon'
 import { formatLike, moneySlices, parseLooseNumber } from './money'
 import { CATEGORY_OF, countEntities, type AnonymizeResult, type EntityHit, type EntityType, type Policy } from './types'
 import { Vault } from './vault'
@@ -367,6 +368,10 @@ function collectCandidates(text: string, policy: Policy): Candidate[] {
     add,
   )
 
+  for (const hit of detectFreeTextNames(text)) {
+    add({ start: hit.start, end: hit.end, type: hit.type, value: hit.value, priority: hit.priority })
+  }
+
   return found
 }
 
@@ -452,9 +457,19 @@ function partyType(text: string, start: number): 'SUPPLIER' | 'BUYER' {
 function resolveOverlaps(candidates: Candidate[]): Candidate[] {
   const sorted = [...candidates].sort((a, b) => b.priority - a.priority || b.end - b.start - (a.end - a.start) || a.start - b.start)
   const kept: Candidate[] = []
+  const overlaps = (left: Candidate, right: Candidate) => left.start < right.end && right.start < left.end
+  const org = (type: EntityType) => type === 'SUPPLIER' || type === 'BUYER'
   for (const candidate of sorted) {
-    if (kept.some((other) => candidate.start < other.end && other.start < candidate.end)) continue
-    kept.push(candidate)
+    const blocking = kept.filter((other) => overlaps(candidate, other))
+    if (blocking.length === 0) {
+      kept.push(candidate)
+      continue
+    }
+    const swallowed = blocking.filter((other) => other.type === 'CONTACT' && org(candidate.type) && other.start >= candidate.start && other.end <= candidate.end)
+    if (swallowed.length === blocking.length && org(candidate.type)) {
+      for (const inner of swallowed) kept.splice(kept.indexOf(inner), 1)
+      kept.push(candidate)
+    }
   }
   kept.sort((a, b) => a.start - b.start)
   return kept

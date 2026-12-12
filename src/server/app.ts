@@ -4,7 +4,7 @@ import cors from '@fastify/cors'
 import multipart from '@fastify/multipart'
 import fastifyStatic from '@fastify/static'
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify'
-import { existsSync } from 'node:fs'
+import { createReadStream, existsSync } from 'node:fs'
 import path from 'node:path'
 import { anonymize } from '../engine/anonymize'
 import { getSample, SAMPLES } from '../engine/samples'
@@ -25,7 +25,14 @@ export async function buildApp() {
     bodyLimit: 2 * 1024 * 1024,
   })
 
-  await app.register(cors, { origin: ['http://localhost:5173', 'http://127.0.0.1:5173'], credentials: true })
+  await app.register(cors, {
+    origin: (origin, callback) => {
+      callback(null, !origin || allowedOrigin(origin))
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['content-type', 'x-sn-session', 'x-sn-factor', 'x-sn-mode'],
+  })
   await app.register(cookie)
   await app.register(multipart, { limits: { fileSize: 8 * 1024 * 1024, files: 4 } })
 
@@ -48,6 +55,14 @@ export async function buildApp() {
   }
 
   app.get('/api/health', async () => ({ ok: true, product: 'SuperNegotiate Shield' }))
+  app.get('/api/extension/health', async () => ({ ok: true, product: 'SuperNegotiate Shield' }))
+  app.get('/api/extension/download', async (_req, reply) => {
+    const zipPath = path.resolve(process.cwd(), 'dist/supernegotiate-shield-extension.zip')
+    if (!existsSync(zipPath)) return reply.code(404).send({ error: 'Extension package is not built yet. Run npm run build.' })
+    reply.header('content-disposition', 'attachment; filename="supernegotiate-shield-extension.zip"')
+    reply.type('application/zip')
+    return reply.send(createReadStream(zipPath))
+  })
 
   app.get('/api/samples', async () => ({
     samples: SAMPLES.map(({ text: _text, ...sample }) => sample),
@@ -159,6 +174,31 @@ export async function buildApp() {
       zeroLeak: report.ok,
       findings: report.findings,
       sessionId: session.id,
+      vault: vaultSnapshot(session),
+    }
+  })
+
+  app.post('/api/v1/files', async (req, reply) => {
+    const session = touch(req, reply)
+    const data = await req.file()
+    if (!data) return reply.code(400).send({ error: 'Attach a file.' })
+    try {
+      const text = await extractDocument(data.filename || 'upload.txt', await data.toBuffer())
+      const result = anonymize(normalizeNewlines(text), session.vault, session.policy)
+      const report = verifyZeroLeak(result.sanitized, session.vault, session.policy)
+      recordAudit(session, auditFrom('anonymize', 'shield-file', false, data.filename || null, result.counts, session.policy.pricingMode, 0, report.ok, report.ok ? 'ok' : 'blocked', 'POST /api/v1/files'))
+      return {
+        filename: data.filename,
+        sanitized: result.sanitized,
+        counts: result.counts,
+        zeroLeak: report.ok,
+        findings: report.findings,
+        sessionId: session.id,
+        vault: vaultSnapshot(session),
+      }
+    } catch (error) {
+      const message = error instanceof FileParseError ? error.message : 'Could not read that file.'
+      return reply.code(400).send({ error: message })
     }
   })
 
@@ -377,6 +417,18 @@ function compose(session: Session, question: string) {
     entities,
     counts,
   }
+}
+
+function vaultSnapshot(session: Session) {
+  return {
+    factor: session.vault.factor,
+    tokens: session.vault.tokens(),
+    prices: session.vault.prices(),
+  }
+}
+
+function allowedOrigin(origin: string): boolean {
+  return /^(chrome-extension:\/\/[a-p]{32}|https:\/\/(chatgpt\.com|chat\.openai\.com|claude\.ai|gemini\.google\.com|web-production-1d2d26c8\.up\.railway\.app)|https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/.test(origin)
 }
 
 function viewSession(session: Session) {
