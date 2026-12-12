@@ -1,4 +1,5 @@
 import { classifyHeader, looksLikeTable, parseCsvLocated, renderCell, type HeaderKind, type LocatedCell } from './csv'
+import { collectGlobalIdentifiers, isAnyIban, isInternationalPhone } from './identifiers'
 import { detectFreeTextNames } from './lexicon'
 import { formatLike, moneySlices, parseLooseNumber } from './money'
 import { CATEGORY_OF, countEntities, type AnonymizeResult, type EntityHit, type EntityType, type Policy } from './types'
@@ -162,7 +163,7 @@ function anonymizeCell(cell: LocatedCell, kind: HeaderKind, _source: string, vau
     if (kind === 'bank') {
       const compact = value.replace(/\s+/g, '')
       if (/^AE\d{21}$/i.test(compact)) return tokenCell(cell.value, 'IBAN', vault)
-      if (/^\d{8,18}$/.test(compact)) return tokenCell(cell.value, 'BANK_ACCOUNT', vault)
+      if (/^\d{8,18}$/.test(compact)) return tokenCell(cell.value, 'BANK', vault)
       return proseCell(cell.value, vault, policy)
     }
     if (kind === 'text') return proseCell(cell.value, vault, policy)
@@ -178,10 +179,10 @@ const HEADER_TYPE: Partial<Record<HeaderKind, EntityType>> = {
   contact: 'CONTACT',
   email: 'EMAIL',
   phone: 'PHONE',
-  emirates: 'EMIRATES_ID',
+  emirates: 'NATIONAL_ID',
   passport: 'PASSPORT',
   sku: 'SKU',
-  trn: 'TRN',
+  trn: 'TAX_ID',
   iban: 'IBAN',
   po: 'PO',
   contract: 'CONTRACT',
@@ -219,12 +220,12 @@ function proseCell(value: string, vault: Vault, policy: Policy): CellResult | nu
 
 function matchWholeCell(value: string): EntityType | null {
   const trimmed = value.trim()
-  if (/^784-\d{4}-\d{7}-\d$/.test(trimmed)) return 'EMIRATES_ID'
-  if (/^AE\d{21}$/i.test(trimmed.replace(/\s+/g, ''))) return 'IBAN'
+  if (/^784-\d{4}-\d{7}-\d$/.test(trimmed) || /^\d{3}-\d{2}-\d{4}$/.test(trimmed)) return 'NATIONAL_ID'
+  if (isAnyIban(trimmed)) return 'IBAN'
   if (/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(trimmed)) return 'EMAIL'
-  if (/^(?:\+971|00971|0)[\s-]?(?:50|52|54|55|56|58|2|3|4|6|7|9)[\s-]?\d{3}[\s-]?\d{4}$/.test(trimmed)) return 'PHONE'
+  if (isInternationalPhone(trimmed)) return 'PHONE'
   if (/^[A-Z]{6}[A-Z0-9]{2}(?:[A-Z0-9]{3})?$/.test(trimmed)) return 'SWIFT'
-  if (/^\d{15}$/.test(trimmed)) return 'TRN'
+  if (/^(?:DE\d{9}|GB\d{9,12}|FR[A-Z0-9]{2}\d{9}|NL\d{9}B\d{2}|\d{2}-\d{7})$/i.test(trimmed)) return 'TAX_ID'
   return null
 }
 
@@ -274,39 +275,10 @@ function collectCandidates(text: string, policy: Policy): Candidate[] {
     }
   }
 
-  addPattern(text, /\b784-\d{4}-\d{7}-\d\b/g, 'EMIRATES_ID', 96, add)
-  addPattern(text, /\bAE\d{2}(?:\s?[A-Z0-9]{4}){4}\s?[A-Z0-9]{3}\b/gi, 'IBAN', 95, add)
   addPattern(text, /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, 'EMAIL', 94, add)
-  addPattern(
-    text,
-    /(?:\+971|00971)[\s-]?(?:50|52|54|55|56|58|2|3|4|6|7|9)[\s-]?\d{3}[\s-]?\d{4}\b|\b0(?:50|52|54|55|56|58)[\s-]?\d{3}[\s-]?\d{4}\b/g,
-    'PHONE',
-    93,
-    add,
-  )
-
-  addGroup(
-    text,
-    /\b(?:TRN|VAT|Tax\s+Registration(?:\s+Number)?)(?:\s*(?:No\.?|Number))?\s*[:#-]?\s*(\d{15})\b/gi,
-    'TRN',
-    90,
-    add,
-  )
-  addGroup(
-    text,
-    /\bPassport(?:\s*(?:No\.?|Number))?(?:\s+of[^\n:]{0,80})?\s*[:#-]?\s*([A-Z]{1,2}\d{6,8})\b/gi,
-    'PASSPORT',
-    89,
-    add,
-  )
-  addGroup(text, /\bSWIFT(?:\s*\/\s*BIC)?\s*[:#-]?\s*([A-Z]{6}[A-Z0-9]{2}(?:[A-Z0-9]{3})?)\b/g, 'SWIFT', 88, add)
-  addGroup(
-    text,
-    /\b(?:Bank\s+account|Account(?:\s+(?:No\.?|Number))?|A\/C|Acct\.?)(?:\s*\([^)\n]{0,24}\))?\s*[:#-]?\s*(\d{8,18})\b/gi,
-    'BANK_ACCOUNT',
-    87,
-    add,
-  )
+  for (const hit of collectGlobalIdentifiers(text)) {
+    add({ start: hit.start, end: hit.end, type: hit.type, value: hit.value, priority: hit.priority })
+  }
   addPattern(text, /\b(RF[PQX]-?[A-Z0-9][A-Z0-9/-]*\d[A-Z0-9/-]*)\b/gi, 'RFP', 86, add, true)
   addPattern(text, /\b((?:MSA|CNT|CON|CTR)-[A-Z0-9][A-Z0-9/-]*\d[A-Z0-9/-]*)\b/g, 'CONTRACT', 86, add, true)
   addGroup(
@@ -418,7 +390,7 @@ function addGroup(
     while (e > s && /[,;:\s]/.test(text[e - 1] ?? '')) e -= 1
     value = text.slice(s, e)
     if (type === 'ADDRESS') {
-      const cut = value.search(/,?\s*(?:TRN|IBAN|Passport|Emirates|mobile|email|SWIFT)\b/i)
+      const cut = value.search(/,?\s*(?:TRN|VAT|EIN|GST|ABN|IBAN|Passport|Emirates|SSN|mobile|email|SWIFT)\b/i)
       if (cut > 5) {
         value = value.slice(0, cut).replace(/[,;:\s]+$/, '')
         e = s + value.length

@@ -8,9 +8,9 @@ import { useShield } from './state'
 const CATEGORIES: { key: keyof Policy['categories']; title: string; copy: string }[] = [
   { key: 'organizations', title: 'Organizations', copy: 'Supplier, vendor, and buyer legal names' },
   { key: 'people', title: 'People', copy: 'Contacts and signatories' },
-  { key: 'contactChannels', title: 'Emails and phones', copy: 'Including +971 mobiles' },
-  { key: 'governmentIds', title: 'Government IDs', copy: 'Emirates IDs and passports' },
-  { key: 'financialIds', title: 'Financial IDs', copy: 'IBAN, account numbers, TRN, SWIFT' },
+  { key: 'contactChannels', title: 'Emails and phone numbers', copy: 'International numbers across every region' },
+  { key: 'governmentIds', title: 'National and government IDs', copy: 'Passports, SSN, NIN, Emirates ID, and similar IDs' },
+  { key: 'financialIds', title: 'Tax, bank, IBAN, and SWIFT', copy: 'EIN, VAT, GSTIN, ABN, TRN, routing numbers, sort codes' },
   { key: 'procurementRefs', title: 'Procurement refs', copy: 'PO, contract, RFQ, SKU, project codes' },
   { key: 'addresses', title: 'Addresses', copy: 'Sites and registered offices' },
   { key: 'pricing', title: 'Prices and amounts', copy: 'Redact, or scale by the session factor' },
@@ -216,7 +216,7 @@ export function AuditPage() {
 
 export function ApiPage() {
   const [sample, setSample] = useState(
-    'Supplier: Al Noor Networks LLC\nPhone: +971 50 377 9120\nEmirates ID: 784-1992-8834105-7\nIBAN: AE070331234567890123456\nUnit price: AED 48,500.00',
+    'Supplier: Helios Compute Inc\nPhone: +1 (415) 555-0199\nEIN: 12-3456789\nIBAN: DE89370400440532013000\nUnit price: USD 48,500.00',
   )
   const [output, setOutput] = useState('')
   const [error, setError] = useState('')
@@ -250,7 +250,7 @@ export function ApiPage() {
       <div className="code-grid">
         <pre>{`curl ${origin}/api/v1/anonymize \\
   -H 'content-type: application/json' \\
-  -d '{"text":"Supplier: Al Noor Networks LLC AED 48,500.00","pricingMode":"scale"}'`}</pre>
+  -d '{"text":"Supplier: Helios Compute Inc USD 48,500.00","pricingMode":"scale"}'`}</pre>
         <pre>{`const res = await fetch('${origin}/api/v1/chat/completions', {
   method: 'POST',
   headers: { 'content-type': 'application/json' },

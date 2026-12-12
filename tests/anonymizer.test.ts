@@ -16,7 +16,7 @@ describe('procurement anonymizer', () => {
     const text = 'Signatory Emirates ID: 784-1992-8834105-7 and again 784-1992-8834105-7.'
     const { sanitized, restored } = shield(text, redactPolicy)
     expect(sanitized).not.toContain('784-1992-8834105-7')
-    expect(sanitized.match(/\[EMIRATES_ID_1\]/g)).toHaveLength(2)
+    expect(sanitized.match(/\[NATIONAL_ID_1\]/g)).toHaveLength(2)
     expect(restored).toBe(text)
   })
 
@@ -40,7 +40,7 @@ describe('procurement anonymizer', () => {
     expect(sanitized).not.toContain('100998877665544')
     expect(sanitized).not.toContain('N2083347')
     expect(sanitized).toContain('[IBAN_1]')
-    expect(sanitized).toContain('[TRN_1]')
+    expect(sanitized).toContain('[TAX_ID_1]')
     expect(sanitized).toContain('[PASSPORT_1]')
     expect(restored).toBe(text)
   })
@@ -117,21 +117,23 @@ describe('procurement anonymizer', () => {
     const sample = getSample('bid-sheet')!
     const { sanitized, entities, restored, vault } = shield(sample.text, scalePolicy, 0.7341)
     for (const secret of [
-      'Al Noor',
-      'Gulfspan',
-      'DesertLink',
-      'Fatima',
-      'Omar Al',
-      'Layla',
-      'Emirates Digital',
-      'Falcon Backbone',
+      'Helios',
+      'Rheinwerk',
+      'Meridian Cloud',
+      'Hartwell',
+      'Priya',
+      'Omar',
+      'Sarah',
+      'Northwind',
+      'Atlas Backbone',
       '@',
-      '+971',
-      '784-',
-      'AE07',
-      'AE45',
-      'AE12',
-      '100998877665544',
+      '+1',
+      '+49',
+      '+44',
+      '+65',
+      '219-09-9999',
+      'DE123456789',
+      'GB123456789',
       '48,500',
       '46,200',
       '51,950',
@@ -145,7 +147,8 @@ describe('procurement anonymizer', () => {
     expect(sanitized).toContain('[SUPPLIER_1]')
     expect(sanitized).toContain('[SUPPLIER_3]')
     expect(sanitized).toContain('[BUYER_1]')
-    expect(entities.find((entity) => entity.type === 'EMIRATES_ID')).toBeTruthy()
+    expect(entities.find((entity) => entity.type === 'NATIONAL_ID')).toBeTruthy()
+    expect(entities.find((entity) => entity.type === 'TAX_ID')).toBeTruthy()
     const report = verifyZeroLeak(sanitized, vault, scalePolicy)
     expect(report.findings).toEqual([])
     expect(report.ok).toBe(true)
@@ -160,9 +163,41 @@ describe('procurement anonymizer', () => {
         expect(restored, `${id} ${policy.pricingMode}`).toBe(sample.text.replace(/\r\n/g, '\n'))
         expect(verifyZeroLeak(sanitized, vault, policy).ok, `${id} ${policy.pricingMode}`).toBe(true)
         expect(sanitized).not.toMatch(/\b784-\d{4}-\d{7}-\d\b/)
-        expect(sanitized).not.toMatch(/\bAE\d{21}\b/)
+        expect(sanitized).not.toMatch(/\b(?:AE|DE|GB)\d{2}[A-Z0-9]{10,30}\b/)
       }
     }
+  })
+
+  it('does not absorb a trailing preposition into a person token', () => {
+    const text = 'Quote from Etisalat — contact Ahmed on +1 415 555 0199'
+    const { sanitized, restored, entities } = shield(text, redactPolicy)
+    const contact = entities.find((entity) => entity.type === 'CONTACT')
+    expect(contact?.value).toBe('Ahmed')
+    expect(sanitized).toContain('[CONTACT_1] on')
+    expect(sanitized).toContain('[PHONE_1]')
+    expect(sanitized).not.toContain('+1')
+    expect(restored).toBe(text)
+  })
+
+  it('tokenizes global currencies, tax IDs, IBANs, and phones', () => {
+    const text = [
+      'EIN 12-3456789 and VAT DE123456789 and GSTIN 22AAAAA0000A1Z5.',
+      'SSN 219-09-9999. NIN AB123456C. Emirates ID 784-1992-8834105-7.',
+      'IBAN DE89370400440532013000 and GB29NWBK60161331926819. SWIFT DEUTDEFF.',
+      'Call +44 20 7946 0958 or +91 98765 43210 or 415-555-0199.',
+      'Quotes: $48,500, €120,000.00, £95,000, USD 1,250,000, INR 12,500,000, JPY 980,000.',
+    ].join(' ')
+    const { sanitized, restored } = shield(text, redactPolicy)
+    for (const secret of ['12-3456789', 'DE123456789', '22AAAAA0000A1Z5', '219-09-9999', 'AB123456C', '784-1992-8834105-7', 'DE89370400440532013000', 'GB29NWBK60161331926819', 'DEUTDEFF', '+44', '+91', '415-555-0199', '$48,500', '€120,000.00', '£95,000', '1,250,000', '12,500,000', '980,000']) {
+      expect(sanitized, secret).not.toContain(secret)
+    }
+    expect(sanitized).toContain('[TAX_ID_')
+    expect(sanitized).toContain('[NATIONAL_ID_')
+    expect(sanitized).toContain('[IBAN_')
+    expect(sanitized).toContain('[SWIFT_')
+    expect(sanitized).toContain('[PHONE_')
+    expect(sanitized).toMatch(/\[PRICE_|\[AMOUNT_/)
+    expect(restored).toBe(text)
   })
 
   it('tokenizes free-text company and person names and refuses a dishonest zero-leak', () => {
@@ -221,11 +256,11 @@ describe('procurement anonymizer', () => {
       question: sample.question,
       pricingMode: 'scale',
     })
-    expect(raw).not.toMatch(/Gulfspan|Al Noor|DesertLink|Fatima|46,200|48,500/)
+    expect(raw).not.toMatch(/Rheinwerk|Helios|Hartwell|Priya|46,200|48,500/)
     expect(raw).toContain('[SUPPLIER_')
     expect(raw).toMatch(/4\.7%/)
     const shown = rehydrate(raw, vault)
-    expect(shown).toContain('Gulfspan Technologies FZE')
+    expect(shown).toContain('Rheinwerk Systems GmbH')
     expect(shown).toContain('46,200.00')
     expect(shown).toContain('4.7%')
     expect(shown).not.toContain('[SUPPLIER_')

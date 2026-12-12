@@ -1,6 +1,6 @@
 # SuperNegotiate Shield
 
-AI anonymization layer and safe workspace for procurement teams. Supplier names, contacts, Emirates IDs, passports, phone numbers, IBANs, TRNs, contract references, and prices are shielded before a prompt reaches ChatGPT, Claude, or Gemini. The answer is re-hydrated in the workspace, so the buyer sees real names and exact prices.
+Global enterprise procurement AI anonymization for teams in North America, Europe, the UK, APAC, MENA, and LATAM. Supplier names, contacts, national IDs, phone numbers, tax IDs, IBANs, and prices are shielded before a prompt reaches ChatGPT, Claude, or Gemini. The answer is re-hydrated in the workspace, so the buyer sees real names and exact prices.
 
 SuperNegotiate Shield is a separate product under the SuperNegotiate brand.
 
@@ -34,9 +34,11 @@ Turn Demo mode off to call OpenAI, Anthropic, or Gemini with a key saved in **AP
 
 ## What gets tokenized
 
-Session-stable tokens include `[SUPPLIER_n]`, `[BUYER_n]`, `[CONTACT_n]`, `[EMAIL_n]`, `[PHONE_n]`, `[EMIRATES_ID_n]`, `[PASSPORT_n]`, `[IBAN_n]`, `[BANK_ACCOUNT_n]`, `[TRN_n]`, `[SWIFT_n]`, `[PO_n]`, `[CONTRACT_n]`, `[RFP_n]`, `[ADDRESS_n]`, `[SKU_n]`, and `[PROJECT_n]`.
+Session-stable tokens include `[SUPPLIER_n]`, `[BUYER_n]`, `[CONTACT_n]`, `[EMAIL_n]`, `[PHONE_n]`, `[NATIONAL_ID_n]`, `[PASSPORT_n]`, `[IBAN_n]`, `[BANK_n]`, `[TAX_ID_n]`, `[SWIFT_n]`, `[PO_n]`, `[CONTRACT_n]`, `[RFP_n]`, `[ADDRESS_n]`, `[SKU_n]`, and `[PROJECT_n]`.
 
-Uploads: PDF, Excel (`.xlsx`, `.xls`), CSV, Word (`.docx`), and plain text. Three sample files are built in: a UAE telecom bid sheet, a master services agreement excerpt, and a vendor quote email.
+Currencies covered in both redact and ratio-scale modes include USD, EUR, GBP, JPY, CNY, INR, CHF, AUD, CAD, SGD, AED, SAR, ZAR, BRL, MXN, SEK, NOK, DKK, and KRW, as symbols or ISO codes. Tax and government IDs include EIN, EU and UK VAT, GSTIN, ABN, TRN, SSN, UK National Insurance numbers, and Emirates IDs. Banking covers IBANs, SWIFT, US routing numbers, and UK sort codes.
+
+Uploads: PDF, Excel (`.xlsx`, `.xls`), CSV, Word (`.docx`), and plain text. Three sample files are built in: a global hardware and cloud bid comparison, a master services agreement, and a supplier quote email.
 
 The inspector shows the original text, the payload that left the server, the raw model reply, the restored answer, and the session vault. The audit log records provider, file name, entity counts, pricing mode, latency, and a zero-leak check. Export it as JSON or CSV.
 

@@ -40,18 +40,24 @@ export function verifyZeroLeak(sanitized: string, vault: Vault, policy: Policy):
   }
 
   if (policy.categories.governmentIds && /\b784-\d{4}-\d{7}-\d\b/.test(sanitized)) {
-    flag('Emirates ID pattern is still in the payload')
+    flag('National ID pattern is still in the payload')
+  }
+  if (policy.categories.governmentIds && /\b\d{3}-\d{2}-\d{4}\b/.test(sanitized)) {
+    flag('Social security number is still in the payload')
   }
   if (policy.categories.contactChannels && /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(sanitized)) {
     flag('Email address is still in the payload')
   }
-  if (policy.categories.contactChannels && /(?:\+971|00971)/.test(sanitized)) {
-    flag('UAE phone number is still in the payload')
+  if (policy.categories.contactChannels && /(?:\+|00)[1-9]\d{0,2}(?:[\s().-]*\d){6,14}\b/.test(sanitized)) {
+    flag('Phone number is still in the payload')
   }
-  if (policy.categories.financialIds && /\bAE\d{21}\b/i.test(sanitized)) {
-    flag('UAE IBAN is still in the payload')
+  if (policy.categories.financialIds && /\b(?:AE|SA|DE|GB|FR|NL|ES|IT|CH)\d{2}[A-Z0-9]{10,30}\b/i.test(sanitized)) {
+    flag('IBAN is still in the payload')
   }
-  if (policy.categories.pricing && policy.pricingMode === 'redact' && /(?:AED|USD|EUR|GBP|SAR|QAR|OMR|BHD|KWD|\$)\s*\d/i.test(sanitized)) {
+  if (policy.categories.financialIds && /\b(?:DE\d{9}|GB\d{9}|FR[A-Z0-9]{2}\d{9}|\d{2}-\d{7})\b/i.test(sanitized)) {
+    flag('Tax ID is still in the payload')
+  }
+  if (policy.categories.pricing && policy.pricingMode === 'redact' && /(?:USD|EUR|GBP|JPY|CNY|INR|CHF|AUD|CAD|SGD|AED|SAR|ZAR|BRL|MXN|SEK|NOK|DKK|KRW|\$|€|£|¥|₹)\s*\d/i.test(sanitized)) {
     flag('Currency amount is still in the payload while redact mode is on')
   }
 

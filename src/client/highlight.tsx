@@ -1,7 +1,7 @@
 import type { EntityHit } from '../engine/types'
 
 const TOKEN_OR_MONEY =
-  /(\[[A-Z]+(?:_[A-Z]+)*_\d+\])|((?:AED|USD|EUR|GBP|SAR|QAR|OMR|BHD|KWD|\$)\s*\d[\d,]*(?:\.\d{1,2})?|\d{1,3}(?:,\d{3})+\.\d{2})/g
+  /(\[[A-Z]+(?:_[A-Z]+)*_\d+\])|((?:USD|EUR|GBP|JPY|CNY|INR|CHF|AUD|CAD|SGD|AED|SAR|ZAR|BRL|MXN|SEK|NOK|DKK|KRW|\$|€|£|¥|₹)\s*\d[\d,]*(?:\.\d{1,2})?|\d{1,3}(?:,\d{3})+\.\d{2})/g
 
 export function HighlightedText({ text, entities }: { text: string; entities?: EntityHit[] }) {
   if (!entities?.length) return <WireText text={text} />
@@ -44,7 +44,7 @@ export function WireText({ text }: { text: string }) {
             </mark>
           )
         }
-        if (/^(?:AED|USD|EUR|GBP|SAR|QAR|OMR|BHD|KWD|\$|\d)/.test(part) && /\d/.test(part)) {
+        if (/^(?:USD|EUR|GBP|JPY|CNY|INR|CHF|AUD|CAD|SGD|AED|SAR|ZAR|BRL|MXN|SEK|NOK|DKK|KRW|\$|€|£|¥|₹|\d)/.test(part) && /\d/.test(part)) {
           return (
             <mark key={index} className="tok tok-money">
               {part}

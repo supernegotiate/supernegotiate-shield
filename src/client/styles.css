@@ -222,8 +222,8 @@ h2 { font-family: var(--serif); font-weight: 520; font-size: 26px; letter-spacin
 .ent-BUYER, .tok-BUYER { background: #d9e4f5; color: #1d3f6e; }
 .ent-CONTACT, .tok-CONTACT { background: #ece4f8; color: #5b21b6; }
 .ent-EMAIL, .ent-PHONE, .tok-EMAIL, .tok-PHONE { background: #d7f1f6; color: #155e75; }
-.ent-EMIRATES_ID, .ent-PASSPORT, .tok-EMIRATES_ID, .tok-PASSPORT { background: #fde2e2; color: #9f1239; }
-.ent-IBAN, .ent-BANK_ACCOUNT, .ent-TRN, .ent-SWIFT, .tok-IBAN, .tok-BANK_ACCOUNT, .tok-TRN, .tok-SWIFT { background: #f8ecd4; color: #92400e; }
+.ent-NATIONAL_ID, .ent-PASSPORT, .tok-NATIONAL_ID, .tok-PASSPORT { background: #fde2e2; color: #9f1239; }
+.ent-IBAN, .ent-BANK, .ent-TAX_ID, .ent-SWIFT, .tok-IBAN, .tok-BANK, .tok-TAX_ID, .tok-SWIFT { background: #f8ecd4; color: #92400e; }
 .ent-PO, .ent-CONTRACT, .ent-RFP, .ent-SKU, .ent-PROJECT, .tok-PO, .tok-CONTRACT, .tok-RFP, .tok-SKU, .tok-PROJECT { background: #e7e9f4; color: #312e81; }
 .ent-ADDRESS, .tok-ADDRESS { background: #eeeae4; color: #44403c; }
 .ent-PRICE, .ent-AMOUNT, .tok-PRICE, .tok-AMOUNT, .tok-money { background: #dcf5e4; color: #166534; }

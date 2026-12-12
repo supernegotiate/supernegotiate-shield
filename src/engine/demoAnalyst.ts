@@ -116,7 +116,7 @@ function bidBrief(rows: BidRow[], doc: string, mode: PricingMode, tokens: Map<st
   const money = (literal: string, amount: number | null) => {
     if (!literal) return 'n/a'
     if (/[A-Z]{3}|\$/.test(literal)) return literal
-    return amount == null ? literal : `AED ${literal}`
+    return amount == null ? literal : `USD ${literal}`
   }
 
   const table = [
@@ -134,7 +134,7 @@ function bidBrief(rows: BidRow[], doc: string, mode: PricingMode, tokens: Map<st
     highPct != null && highPct.value >= 10
       ? `- ${last.supplier} is ${highPct.text}% above ${leader.supplier} on the same ${sku || 'line'}. Ask for a revised unit price or a written specification difference before shortlist.`
       : '- No bid is more than 10% above the leader on the compared line.',
-    '- Treat bank, passport, and Emirates ID tokens as onboarding data. They are not evaluation criteria.',
+    '- Treat bank, passport, and national ID tokens as onboarding data. They are not evaluation criteria.',
   ]
 
   const lead = ranked.length > 1
@@ -196,12 +196,12 @@ function contractBrief(
     idLine('Contract', tokens.get('CONTRACT')),
     idLine('PO', tokens.get('PO')),
     idLine('RFQ', tokens.get('RFP')),
-    idLine('TRN', tokens.get('TRN')),
+    idLine('Tax ID', tokens.get('TAX_ID')),
     idLine('IBAN', tokens.get('IBAN')),
-    idLine('Bank account', tokens.get('BANK_ACCOUNT')),
+    idLine('Bank', tokens.get('BANK')),
     idLine('SWIFT', tokens.get('SWIFT')),
     idLine('Passport', tokens.get('PASSPORT')),
-    idLine('Emirates ID', tokens.get('EMIRATES_ID')),
+    idLine('National ID', tokens.get('NATIONAL_ID')),
     idLine('Mobile', tokens.get('PHONE')),
     idLine('Email', tokens.get('EMAIL')),
     '',
@@ -242,7 +242,7 @@ function emailBrief(
     '',
     wantsBank ? '**Onboarding.**' : '**Banking.**',
     `- IBAN ${tokens.get('IBAN')?.[0] ?? 'was not found'}, SWIFT ${tokens.get('SWIFT')?.[0] ?? 'was not found'}.`,
-    `- Passport ${tokens.get('PASSPORT')?.[0] ?? 'n/a'}, Emirates ID ${tokens.get('EMIRATES_ID')?.[0] ?? 'n/a'}.`,
+    `- Passport ${tokens.get('PASSPORT')?.[0] ?? 'n/a'}, national ID ${tokens.get('NATIONAL_ID')?.[0] ?? 'n/a'}.`,
     '- Keep those identifiers in the workspace. The price comparison does not need them.',
     '',
     '**Flags.**',

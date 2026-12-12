@@ -47,6 +47,38 @@ const COMPANIES = [
   'HP',
   'du',
   'Zain',
+  'Amazon',
+  'Google',
+  'Salesforce',
+  'Intel',
+  'Adobe',
+  'Nvidia',
+  'Boeing',
+  'Honeywell',
+  'Caterpillar',
+  'FedEx',
+  'Airbus',
+  'Volkswagen',
+  'Unilever',
+  'Nestle',
+  'Philips',
+  'HSBC',
+  'Barclays',
+  'Deutsche Bank',
+  'BNP Paribas',
+  'Samsung',
+  'Sony',
+  'Toyota',
+  'Infosys',
+  'Reliance',
+  'SoftBank',
+  'Singtel',
+  'Alibaba',
+  'Tencent',
+  'Maersk',
+  'Petrobras',
+  'CEMEX',
+  'SABIC',
 ]
 
 const PEOPLE = [
@@ -240,8 +272,16 @@ const DENY = new Set(
     'team',
     'the',
     'and',
+    'or',
     'for',
     'from',
+    'on',
+    'at',
+    'via',
+    'by',
+    'in',
+    'to',
+    'with',
     'quote',
     'contact',
     'vendor',
@@ -412,7 +452,7 @@ function extendPerson(text: string, start: number, end: number): { start: number
     const match = /^\s+(Al|El|Bin|Bint|Ibn|[A-Z][a-zA-Z''.-]{1,24})\b/.exec(text.slice(cursor))
     if (!match) break
     const word = match[1]
-    if (isDeniedWord(word) || companyKey(word)) break
+    if (isDeniedWord(word) || companyKey(word) || TRAILING_STOPS.has(word.toLowerCase())) break
     const particle = PARTICLES.has(word.toLowerCase())
     const surname = SURNAMES.has(word.toLowerCase()) || /^[A-Z][a-z''.-]{2,}$/.test(word)
     if (!particle && !surname) break
@@ -464,9 +504,23 @@ function trimName(value: string): string {
   return words.join(' ')
 }
 
+const TRAILING_STOPS = new Set(['on', 'at', 'via', 'by', 'for', 'in', 'to', 'with', 'from', 'and', 'or'])
+
+function withoutTrailingStops(value: string): string {
+  let out = value.trimEnd()
+  while (true) {
+    const match = out.match(/^(.*\S)\s+([A-Za-z]+)$/)
+    if (!match || !TRAILING_STOPS.has(match[2].toLowerCase())) break
+    out = match[1]
+  }
+  return out
+}
+
 function pushHit(hits: NameHit[], start: number, end: number, type: 'SUPPLIER' | 'CONTACT', value: string, priority: number) {
-  if (end <= start || value.trim().length < 2) return
-  hits.push({ start, end, type, value, priority })
+  const cleaned = withoutTrailingStops(value)
+  if (!cleaned || cleaned.length < 2 || isDeniedPhrase(cleaned)) return
+  const end2 = start + cleaned.length
+  hits.push({ start, end: end2, type, value: cleaned, priority })
 }
 
 function escapeRegExp(value: string): string {

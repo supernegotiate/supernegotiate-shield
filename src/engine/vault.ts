@@ -107,7 +107,7 @@ export function normalizeKey(type: EntityType, value: string): string {
   if (type === 'PHONE') return phoneKey(value)
   if (type === 'EMAIL') return value.trim().toLowerCase()
   if (type === 'IBAN' || type === 'SWIFT') return value.replace(/\s+/g, '').toUpperCase()
-  if (type === 'EMIRATES_ID') return value.replace(/\s+/g, '')
+  if (type === 'NATIONAL_ID') return value.replace(/\s+/g, '')
   if (type === 'PRICE' || type === 'AMOUNT') {
     const amount = value.replace(/[^\d.-]/g, '')
     return amount

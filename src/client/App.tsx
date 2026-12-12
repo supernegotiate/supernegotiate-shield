@@ -232,7 +232,7 @@ function EmptyState() {
             <b>ANONYMIZED</b>
           </div>
           <div><span>Supplier</span><i>[SUPPLIER_1]</i></div>
-          <div><span>Emirates ID</span><i>[EMIRATES_ID_1]</i></div>
+          <div><span>National ID</span><i>[NATIONAL_ID_1]</i></div>
           <div><span>IBAN</span><i>[IBAN_1]</i></div>
           <div><span>Unit price</span><i>scaled</i></div>
         </div>
@@ -250,7 +250,7 @@ function EmptyState() {
       </div>
       <h2>Supplier names, IDs, and prices stay inside the network.</h2>
       <p>
-        Paste a bid, contract, or vendor email — or load a UAE procurement sample. Shield replaces sensitive fields with reversible tokens and, in ratio mode, scales every amount by a secret factor so the model can still rank bids.
+        Paste a bid, contract, or vendor email — or load a global procurement sample. Shield replaces sensitive fields with reversible tokens and, in ratio mode, scales every amount by a secret factor so the model can still rank bids.
       </p>
     </div>
   )

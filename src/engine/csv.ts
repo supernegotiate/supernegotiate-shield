@@ -110,13 +110,13 @@ export type HeaderKind =
 export function classifyHeader(header: string): HeaderKind {
   const h = header.trim().toLowerCase()
   if (!h) return 'text'
-  if (/emirates|\beid\b/.test(h)) return 'emirates'
+  if (/emirates|\beid\b|national\s*id|\bssn\b|social security|insurance number|\bnin\b/.test(h)) return 'emirates'
   if (/passport/.test(h)) return 'passport'
   if (/e-?mail/.test(h)) return 'email'
   if (/phone|mobile|\btel\b/.test(h)) return 'phone'
   if (/iban/.test(h)) return 'iban'
   if (/swift|bic/.test(h)) return 'bank'
-  if (/\btrn\b|\bvat\b|tax reg/.test(h)) return 'trn'
+  if (/\btrn\b|\bvat\b|\btax\b|\bein\b|gstin|\bgst\b|\babn\b/.test(h)) return 'trn'
   if (/unit\s*price|\bprice\b|\brate\b/.test(h)) return 'price'
   if (/qty|quantity|\bunits?\b/.test(h)) return 'qty'
   if (/total|amount|extended|\bvalue\b/.test(h)) return 'amount'
@@ -129,7 +129,7 @@ export function classifyHeader(header: string): HeaderKind {
   if (/\bpo\b|purchase order/.test(h)) return 'po'
   if (/contract|\bmsa\b/.test(h)) return 'contract'
   if (/rfq|rfp|rfx/.test(h)) return 'rfp'
-  if (/bank|account/.test(h)) return 'bank'
+  if (/bank|account|routing|sort\s*code|\baba\b/.test(h)) return 'bank'
   if (/desc|item\b|scope/.test(h)) return 'description'
   return 'text'
 }

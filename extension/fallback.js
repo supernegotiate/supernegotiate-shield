@@ -1,7 +1,8 @@
 ;(function (root) {
-  const COMPANIES = ['Majid Al Futtaim', 'Emirates NBD', 'DP World', 'Saudi Aramco', 'Etisalat', 'Ooredoo', 'Mobily', 'Huawei', 'Ericsson', 'Nokia', 'Cisco', 'Dell', 'Oracle', 'Microsoft', 'Accenture', 'ADNOC', 'Aramco', 'Mashreq', 'Emaar', 'DAMAC', 'IBM', 'SAP', 'STC', 'MTN', 'FAB', 'ADCB', 'HP', 'du', 'e&', 'Zain']
-  const PEOPLE = ['Mohammed', 'Muhammad', 'Mohamed', 'Abdullah', 'Gaurav', 'Rajesh', 'Priya', 'Fatima', 'Khalid', 'Ahmed', 'Omar', 'Sarah', 'Hassan', 'Layla', 'Rania', 'John', 'Maryam', 'Aisha', 'Hamad', 'Rashid']
-  const DENY = new Set(['procurement', 'invoice', 'contract', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december', 'dubai', 'usd', 'aed', 'sku', '5g', 'team', 'the', 'quote', 'contact', 'vendor', 'supplier', 'dear', 'hello', 'hi'])
+  const COMPANIES = ['Majid Al Futtaim', 'Emirates NBD', 'Deutsche Bank', 'BNP Paribas', 'DP World', 'Saudi Aramco', 'Etisalat', 'Ooredoo', 'Mobily', 'Huawei', 'Ericsson', 'Nokia', 'Cisco', 'Dell', 'Oracle', 'Microsoft', 'Accenture', 'Salesforce', 'Amazon', 'Google', 'Samsung', 'Sony', 'Toyota', 'Infosys', 'ADNOC', 'Aramco', 'Mashreq', 'Emaar', 'IBM', 'SAP', 'STC', 'HSBC', 'Barclays', 'Airbus', 'Siemens', 'Maersk', 'Petrobras', 'CEMEX', 'HP', 'du', 'e&', 'Zain']
+  const PEOPLE = ['Mohammed', 'Muhammad', 'Mohamed', 'Abdullah', 'Gaurav', 'Rajesh', 'Priya', 'Fatima', 'Khalid', 'Ahmed', 'Omar', 'Sarah', 'Hassan', 'Layla', 'Rania', 'John', 'Maryam', 'Aisha', 'Wei', 'James', 'Emma']
+  const DENY = new Set(['procurement', 'invoice', 'contract', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december', 'dubai', 'usd', 'eur', 'gbp', 'aed', 'sku', '5g', 'team', 'the', 'quote', 'contact', 'vendor', 'supplier', 'dear', 'hello', 'hi', 'on', 'at', 'via', 'by', 'for', 'in', 'to', 'with', 'from', 'and', 'or'])
+  const STOPS = new Set(['on', 'at', 'via', 'by', 'for', 'in', 'to', 'with', 'from', 'and', 'or'])
 
   function anonymize(text, options) {
     const pricingMode = options?.pricingMode === 'redact' ? 'redact' : 'scale'
@@ -11,7 +12,13 @@
     let out = text
     const spans = []
     const add = (start, end, type) => {
-      const value = text.slice(start, end)
+      let value = text.slice(start, end).trimEnd()
+      while (true) {
+        const match = value.match(/^(.*\S)\s+([A-Za-z]+)$/)
+        if (!match || !STOPS.has(match[2].toLowerCase())) break
+        value = match[1]
+      }
+      end = start + value.length
       if (!value || DENY.has(value.toLowerCase())) return
       spans.push({ start, end, value, type })
     }
@@ -28,8 +35,19 @@
         if (match[0][0] === match[0][0].toUpperCase() || inContext) add(match.index, match.index + match[0].length, 'CONTACT')
       }
     }
-    for (const match of text.matchAll(/(?:\+971|00971)[\s-]?(?:50|52|54|55|56|58|2|3|4|6|7|9)[\s-]?\d{3}[\s-]?\d{4}\b/g)) {
+    for (const match of text.matchAll(/\b([A-Z][\w&.'-]*(?:\s+[A-Z][\w&.'-]*){0,6}\s+(?:LLC|Inc\.?|Ltd\.?|GmbH|PLC|Pte\s+Ltd|FZE|PJSC))\b/g)) {
+      if (match.index != null) add(match.index, match.index + match[0].length, 'SUPPLIER')
+    }
+    for (const match of text.matchAll(/(?:\+|00)[1-9]\d{0,2}(?:[\s().-]*\d){6,14}\b/g)) {
       if (match.index != null) add(match.index, match.index + match[0].length, 'PHONE')
+    }
+    for (const match of text.matchAll(/\b\(?[2-9]\d{2}\)?[\s.-]\d{3}[\s.-]\d{4}\b/g)) {
+      if (match.index != null) add(match.index, match.index + match[0].length, 'PHONE')
+    }
+    for (const match of text.matchAll(/\b(?:DE\d{9}|GB\d{9}|[A-Z]{2}\d{2}[A-Z0-9]{10,30}|\d{2}-\d{7}|\d{3}-\d{2}-\d{4})\b/g)) {
+      if (match.index == null) continue
+      const type = /^\d{3}-\d{2}-\d{4}$/.test(match[0]) ? 'NATIONAL_ID' : /^[A-Z]{2}\d{2}/.test(match[0]) && match[0].length > 14 ? 'IBAN' : 'TAX_ID'
+      add(match.index, match.index + match[0].length, type)
     }
     for (const match of text.matchAll(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi)) {
       if (match.index != null) add(match.index, match.index + match[0].length, 'EMAIL')
@@ -40,7 +58,7 @@
     for (const match of text.matchAll(/\bAE\d{21}\b/gi)) {
       if (match.index != null) add(match.index, match.index + match[0].length, 'IBAN')
     }
-    for (const match of text.matchAll(/(?:AED|USD|SAR|QAR|\$)\s*\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|(?:AED|USD|SAR|QAR|\$)\s*\d+(?:\.\d{1,2})?/gi)) {
+    for (const match of text.matchAll(/(?:USD|EUR|GBP|JPY|CNY|INR|CHF|AUD|CAD|SGD|AED|SAR|ZAR|BRL|MXN|SEK|NOK|DKK|KRW|\$|€|£|¥|₹)\s*\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|(?:USD|EUR|GBP|JPY|CNY|INR|CHF|AUD|CAD|SGD|AED|SAR|ZAR|BRL|MXN|SEK|NOK|DKK|KRW|\$|€|£|¥|₹)\s*\d+(?:\.\d{1,2})?|[$€£¥₹]\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?/gi)) {
       if (match.index != null) add(match.index, match.index + match[0].length, 'PRICE')
     }
     spans.sort((a, b) => a.start - b.start || b.end - a.end)
@@ -98,7 +116,7 @@
   }
 
   function formatMoney(sample, value) {
-    const prefix = sample.match(/^(AED|USD|SAR|QAR|\$)/i)
+    const prefix = sample.match(/^(USD|EUR|GBP|JPY|CNY|INR|CHF|AUD|CAD|SGD|AED|SAR|ZAR|BRL|MXN|SEK|NOK|DKK|KRW|\$|€|£|¥|₹)/i)
     const [whole, cents] = Math.abs(value).toFixed(2).split('.')
     const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
     const num = `${grouped}.${cents}`
