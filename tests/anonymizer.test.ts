@@ -1,0 +1,185 @@
+import { describe, expect, it } from 'vitest'
+import { anonymize, createVault, DEFAULT_POLICY, demoAnswer, getSample, normalizePolicy, rehydrate, verifyZeroLeak } from '../src/engine'
+import type { Policy } from '../src/engine'
+
+const scalePolicy: Policy = normalizePolicy({ ...DEFAULT_POLICY, pricingMode: 'scale' })
+const redactPolicy: Policy = normalizePolicy({ ...DEFAULT_POLICY, pricingMode: 'redact' })
+
+function shield(text: string, policy: Policy = scalePolicy, factor = 0.7341) {
+  const vault = createVault(factor)
+  const result = anonymize(text, vault, policy)
+  return { vault, ...result, restored: rehydrate(result.sanitized, vault) }
+}
+
+describe('procurement anonymizer', () => {
+  it('tokenizes a UAE Emirates ID and keeps it stable', () => {
+    const text = 'Signatory Emirates ID: 784-1992-8834105-7 and again 784-1992-8834105-7.'
+    const { sanitized, restored } = shield(text, redactPolicy)
+    expect(sanitized).not.toContain('784-1992-8834105-7')
+    expect(sanitized.match(/\[EMIRATES_ID_1\]/g)).toHaveLength(2)
+    expect(restored).toBe(text)
+  })
+
+  it('maps +971 and local 05 mobiles for the same person to one phone token', () => {
+    const text = 'Call +971 50 377 9120 or 050 377 9120 today.'
+    const { sanitized, vault } = shield(text, redactPolicy)
+    expect(sanitized).not.toMatch(/\+971|050/)
+    expect(sanitized.match(/\[PHONE_1\]/g)).toHaveLength(2)
+    expect(vault.tokenToValue.get('[PHONE_1]')).toContain('971')
+    expect(rehydrate(sanitized, vault)).toContain('+971 50 377 9120')
+  })
+
+  it('tokenizes UAE IBAN, labeled TRN, and passport', () => {
+    const text = [
+      'Supplier IBAN: AE070331234567890123456',
+      'Supplier TRN: 100998877665544',
+      'Signatory passport: N2083347',
+    ].join('\n')
+    const { sanitized, restored } = shield(text, redactPolicy)
+    expect(sanitized).not.toContain('AE070331234567890123456')
+    expect(sanitized).not.toContain('100998877665544')
+    expect(sanitized).not.toContain('N2083347')
+    expect(sanitized).toContain('[IBAN_1]')
+    expect(sanitized).toContain('[TRN_1]')
+    expect(sanitized).toContain('[PASSPORT_1]')
+    expect(restored).toBe(text)
+  })
+
+  it('distinguishes buyer and supplier and reuses supplier tokens', () => {
+    const text = 'Buyer: Emirates Digital Infrastructure PJSC\nSupplier: Al Noor Networks LLC\nAward to Al Noor Networks LLC.'
+    const { sanitized, restored } = shield(text, redactPolicy)
+    expect(sanitized).toContain('[BUYER_1]')
+    expect(sanitized).toContain('[SUPPLIER_1]')
+    expect(sanitized).not.toContain('Al Noor')
+    expect(sanitized).not.toContain('Emirates Digital')
+    expect(sanitized.match(/\[SUPPLIER_1\]/g)?.length).toBeGreaterThanOrEqual(2)
+    expect(restored).toBe(text)
+  })
+
+  it('redacts prices to stable tokens and round-trips the sentence', () => {
+    const text = 'Unit price AED 48,500.00. Total amount AED 5,820,000.00. Qty 120 stays.'
+    const { sanitized, restored } = shield(text, redactPolicy)
+    expect(sanitized).not.toMatch(/48,500|5,820,000/)
+    expect(sanitized).toContain('[PRICE_1]')
+    expect(sanitized).toContain('[AMOUNT_1]')
+    expect(sanitized).toContain('120')
+    expect(restored).toBe(text)
+  })
+
+  it('scales prices by a secret factor, preserves ratios, and restores exact originals', () => {
+    const text = 'Alpha LLC quoted AED 48,500.00. Beta LLC quoted AED 46,200.00. Qty 120.'
+    const { sanitized, restored, vault } = shield(text, scalePolicy, 0.7341)
+    expect(sanitized).not.toContain('48,500')
+    expect(sanitized).not.toContain('46,200')
+    expect(sanitized).not.toContain('Alpha')
+    expect(sanitized).toContain('120')
+    expect(sanitized).not.toContain(String(vault.factor))
+    const amounts = [...sanitized.matchAll(/AED\s([\d,]+\.\d{2})/g)].map((match) => Number(match[1].replace(/,/g, '')))
+    expect(amounts).toHaveLength(2)
+    expect(amounts[0] / amounts[1]).toBeCloseTo(48500 / 46200, 3)
+    expect(amounts[0]).toBeCloseTo(48500 * 0.7341, 2)
+    expect(restored).toBe(text)
+  })
+
+  it('unscales a computed currency gap and leaves the percentage untouched', () => {
+    const text = 'Alpha LLC quoted AED 200.00. Beta LLC quoted AED 80.00.'
+    const vault = createVault(0.5)
+    const { sanitized } = anonymize(text, vault, scalePolicy)
+    expect(sanitized).toContain('AED 100.00')
+    expect(sanitized).toContain('AED 40.00')
+    const raw = '[SUPPLIER_1] is cheaper by AED 60.00, a 60.0% gap versus [SUPPLIER_2].'
+    const out = rehydrate(raw, vault)
+    expect(out).toContain('Alpha LLC')
+    expect(out).toContain('Beta LLC')
+    expect(out).toContain('AED 120.00')
+    expect(out).toContain('60.0%')
+  })
+
+  it('always anonymizes a custom project codename', () => {
+    const policy = normalizePolicy({
+      pricingMode: 'redact',
+      categories: { ...DEFAULT_POLICY.categories, procurementRefs: false },
+      customTerms: [{ phrase: 'Operation Sandglass', type: 'PROJECT' }],
+    })
+    const text = 'Internal name Operation Sandglass is restricted. Email ada@example.com stays if channels are on.'
+    const offChannels = normalizePolicy({
+      ...policy,
+      categories: { ...policy.categories, contactChannels: false },
+    })
+    const { sanitized, restored } = shield(text, offChannels)
+    expect(sanitized).toContain('[PROJECT_1]')
+    expect(sanitized).not.toContain('Sandglass')
+    expect(sanitized).toContain('ada@example.com')
+    expect(restored).toBe(text)
+  })
+
+  it('anonymizes the telecom bid sheet without leaking suppliers, IDs, or real prices', () => {
+    const sample = getSample('bid-sheet')!
+    const { sanitized, entities, restored, vault } = shield(sample.text, scalePolicy, 0.7341)
+    for (const secret of [
+      'Al Noor',
+      'Gulfspan',
+      'DesertLink',
+      'Fatima',
+      'Omar Al',
+      'Layla',
+      'Emirates Digital',
+      'Falcon Backbone',
+      '@',
+      '+971',
+      '784-',
+      'AE07',
+      'AE45',
+      'AE12',
+      '100998877665544',
+      '48,500',
+      '46,200',
+      '51,950',
+      'N2083347',
+      'SKU-RR-5G-440',
+    ]) {
+      expect(sanitized, secret).not.toContain(secret)
+    }
+    expect(sanitized).toContain('120')
+    expect(sanitized).toContain('5G Radio Unit RR440')
+    expect(sanitized).toContain('[SUPPLIER_1]')
+    expect(sanitized).toContain('[SUPPLIER_3]')
+    expect(sanitized).toContain('[BUYER_1]')
+    expect(entities.find((entity) => entity.type === 'EMIRATES_ID')).toBeTruthy()
+    const report = verifyZeroLeak(sanitized, vault, scalePolicy)
+    expect(report.findings).toEqual([])
+    expect(report.ok).toBe(true)
+    expect(restored).toBe(sample.text.replace(/\r\n/g, '\n'))
+  })
+
+  it('round-trips the MSA and the vendor email in both pricing modes', () => {
+    for (const id of ['msa', 'quote-email'] as const) {
+      const sample = getSample(id)!
+      for (const policy of [scalePolicy, redactPolicy]) {
+        const { sanitized, restored, vault } = shield(sample.text, policy, 0.7341)
+        expect(restored, `${id} ${policy.pricingMode}`).toBe(sample.text.replace(/\r\n/g, '\n'))
+        expect(verifyZeroLeak(sanitized, vault, policy).ok, `${id} ${policy.pricingMode}`).toBe(true)
+        expect(sanitized).not.toMatch(/\b784-\d{4}-\d{7}-\d\b/)
+        expect(sanitized).not.toMatch(/\bAE\d{21}\b/)
+      }
+    }
+  })
+
+  it('demo ranking uses only shielded text and rehydrates to the real leader', () => {
+    const sample = getSample('bid-sheet')!
+    const { sanitized, vault } = shield(sample.text, scalePolicy, 0.7341)
+    const raw = demoAnswer({
+      document: sanitized,
+      question: sample.question,
+      pricingMode: 'scale',
+    })
+    expect(raw).not.toMatch(/Gulfspan|Al Noor|DesertLink|Fatima|46,200|48,500/)
+    expect(raw).toContain('[SUPPLIER_')
+    expect(raw).toMatch(/4\.7%/)
+    const shown = rehydrate(raw, vault)
+    expect(shown).toContain('Gulfspan Technologies FZE')
+    expect(shown).toContain('46,200.00')
+    expect(shown).toContain('4.7%')
+    expect(shown).not.toContain('[SUPPLIER_')
+  })
+})

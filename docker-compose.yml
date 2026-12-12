@@ -1,0 +1,9 @@
+services:
+  shield:
+    build: .
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env.example
+    environment:
+      PORT: "3000"
