@@ -7,6 +7,7 @@ import JSZip from 'jszip'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const extensionDir = path.join(root, 'extension')
 const outFile = path.join(root, 'dist', 'supernegotiate-shield-extension.zip')
+const cwsFile = path.join(root, 'dist', 'supernegotiate-shield-cws-upload.zip')
 
 function crc32(buffer) {
   let crc = ~0
@@ -28,14 +29,18 @@ function chunk(type, data) {
 
 export function png(size) {
   const raw = []
-  const radius = size * 0.36
   for (let y = 0; y < size; y += 1) {
     raw.push(0)
     for (let x = 0; x < size; x += 1) {
-      const dx = x + 0.5 - size / 2
-      const dy = y + 0.5 - size / 2
-      const inside = dx * dx + dy * dy <= radius * radius
-      raw.push(inside ? 15 : 0, inside ? 110 : 0, inside ? 86 : 0, inside ? 255 : 0)
+      const nx = (x + 0.5) / size
+      const ny = (y + 0.5) / size
+      let inside = false
+      if (ny > 0.12 && ny <= 0.62) inside = Math.abs(nx - 0.5) < 0.34
+      else if (ny > 0.62 && ny < 0.9) inside = Math.abs(nx - 0.5) < 0.34 * (1 - (ny - 0.62) / 0.28)
+      const check = ny > 0.38 && ny < 0.62 && Math.abs(nx - 0.5 + (0.48 - ny) * 0.15) < 0.045
+      if (check && inside) raw.push(231, 244, 239, 255)
+      else if (inside) raw.push(15, 110, 86, 255)
+      else raw.push(0, 0, 0, 0)
     }
   }
   const compressed = deflateSync(Buffer.from(raw))
@@ -61,11 +66,14 @@ export async function packExtension() {
   const entries = await walk(extensionDir)
   for (const file of entries) {
     const relative = path.relative(extensionDir, file).split(path.sep).join('/')
+    if (relative.split('/').some((part) => part.startsWith('.') || part === '.DS_Store')) continue
     zip.file(relative, await readFile(file))
   }
+  if (!zip.file('manifest.json')) throw new Error('manifest.json must be at the extension root')
   const buffer = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' })
   await mkdir(path.dirname(outFile), { recursive: true })
   await writeFile(outFile, buffer)
+  await writeFile(cwsFile, buffer)
   return buffer
 }
 

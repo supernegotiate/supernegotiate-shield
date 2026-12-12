@@ -34,8 +34,7 @@ async function init() {
     const url = backend.value.trim().replace(/\/$/, '')
     await chrome.storage.local.set({ backendUrl: url })
     try {
-      const origin = new URL(url).origin
-      if (chrome.permissions?.request) await chrome.permissions.request({ origins: [`${origin}/*`] }).catch(() => false)
+      new URL(url)
     } catch {
       note.textContent = 'Enter a full URL, including https://'
       return

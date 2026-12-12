@@ -53,6 +53,21 @@ describe('shield API', () => {
     expect(String(response.headers['access-control-allow-headers']).toLowerCase()).toContain('x-sn-session')
   })
 
+  it('serves the privacy policy and store config', async () => {
+    const { inject } = await client()
+    const privacy = await inject('GET', '/privacy')
+    expect(privacy.status).toBe(200)
+    expect(privacy.text).toContain('Privacy policy')
+    expect(privacy.text).toContain('support@supernegotiate.com')
+    expect(privacy.text).toContain('12 December 2026')
+    expect(privacy.text).toContain('chatgpt.com')
+    expect(privacy.text).toContain('storage')
+    const config = await inject('GET', '/api/config')
+    expect(config.status).toBe(200)
+    expect(config.json.privacyUrl).toBe('/privacy')
+    expect(config.json.chromeWebStoreUrl === null || typeof config.json.chromeWebStoreUrl === 'string').toBe(true)
+  })
+
   it('reports health', async () => {
     const { inject } = await client()
     const health = await inject('GET', '/api/health')

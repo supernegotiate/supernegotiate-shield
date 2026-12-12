@@ -1,15 +1,16 @@
 {
   "manifest_version": 3,
-  "name": "SuperNegotiate Shield",
+  "name": "SuperNegotiate Shield — AI Anonymizer for Procurement",
+  "short_name": "SN Shield",
   "version": "0.1.0",
-  "description": "Anonymize procurement data before it reaches ChatGPT, Claude, or Gemini, then restore the reply in the page.",
+  "description": "Shield procurement data before ChatGPT, Claude, and Gemini. Restore names and prices in your browser.",
+  "homepage_url": "https://web-production-1d2d26c8.up.railway.app",
   "permissions": ["storage"],
   "host_permissions": [
     "https://web-production-1d2d26c8.up.railway.app/*",
     "http://localhost/*",
     "http://127.0.0.1/*"
   ],
-  "optional_host_permissions": ["https://*/*", "http://*/*"],
   "action": {
     "default_title": "SuperNegotiate Shield",
     "default_popup": "popup.html",

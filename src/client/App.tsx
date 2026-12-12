@@ -48,6 +48,9 @@ function Shell() {
           <button type="button" className={shield.view === 'settings' ? 'side-link on' : 'side-link'} onClick={() => shield.setView('settings')}>
             API keys
           </button>
+          <a className="side-link" href="/privacy">
+            Privacy
+          </a>
         </div>
         <div className="side-foot">
           <span className="seal" />

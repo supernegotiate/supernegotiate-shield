@@ -13,6 +13,7 @@ import { rehydrate } from '../engine/rehydrate'
 import { verifyZeroLeak } from '../engine/verify'
 import type { AuditEntry, InspectorPayload, ProviderId } from '../shared/types'
 import { extractDocument, FileParseError } from './files'
+import { privacyPolicyHtml } from './privacy'
 import { complete, providerFromModel, ProviderError, type ChatMessage } from './llm'
 import { createSession, maskSecret, resolveKey, type Session, type Turn } from './store'
 
@@ -55,6 +56,15 @@ export async function buildApp() {
   }
 
   app.get('/api/health', async () => ({ ok: true, product: 'SuperNegotiate Shield' }))
+  app.get('/api/config', async () => ({
+    chromeWebStoreUrl: process.env.CHROME_WEB_STORE_URL?.trim() || null,
+    privacyUrl: '/privacy',
+    homepageUrl: 'https://web-production-1d2d26c8.up.railway.app',
+  }))
+  app.get('/privacy', async (_req, reply) => {
+    reply.type('text/html; charset=utf-8')
+    return privacyPolicyHtml()
+  })
   app.get('/api/extension/health', async () => ({ ok: true, product: 'SuperNegotiate Shield' }))
   app.get('/api/extension/download', async (_req, reply) => {
     const zipPath = path.resolve(process.cwd(), 'dist/supernegotiate-shield-extension.zip')

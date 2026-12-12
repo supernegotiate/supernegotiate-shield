@@ -23,9 +23,9 @@ Delivery site: 400 West 14th Street, New York, NY 10014, USA
 Payment terms: Net 30
 
 Supplier,Contact,Email,Phone,Passport,National ID,SKU,Description,Qty,Unit Price (USD),Total (USD),Tax ID,IBAN
-Helios Compute Inc,Priya Shah,priya.shah@helios-compute.example,+1 (415) 555-0199,N2083347,219-09-9999,SKU-RR-5G-440,5G Radio Unit RR440,120,"$48,500.00","$5,820,000.00",12-3456780,US00NOTANIBAN000000000
+Helios Compute Inc,Priya Shah,priya.shah@helios-compute.example,+1 (415) 555-0199,N2083347,219-09-9999,SKU-RR-5G-440,5G Radio Unit RR440,120,"$48,500.00","$5,820,000.00",12-3456780,021000021
 Rheinwerk Systems GmbH,Omar Weiss,omar.weiss@rheinwerk.example,+49 30 12345678,P4412981,T22000129,SKU-RR-5G-440,5G Radio Unit RR440,120,"$46,200.00","$5,544,000.00",DE123456789,DE89370400440532013000
-Meridian Cloud Pte Ltd,Wei Lin Tan,wei.tan@meridian-cloud.example,+65 6123 4567,K1902846,S1234567D,SKU-RR-5G-440,5G Radio Unit RR440,120,"$50,400.00","$6,048,000.00",201912345K,SG00NOTANIBAN00000000
+Meridian Cloud Pte Ltd,Wei Lin Tan,wei.tan@meridian-cloud.example,+65 6123 4567,K1902846,S1234567D,SKU-RR-5G-440,5G Radio Unit RR440,120,"$50,400.00","$6,048,000.00",201912345K,0012345678
 Hartwell Networks Ltd,Sarah Bennett,sarah.bennett@hartwell.example,+44 20 7946 0958,A6621844,AB123456C,SKU-RR-5G-440,5G Radio Unit RR440,120,"$51,950.00","$6,234,000.00",GB123456789,GB29NWBK60161331926819
 `,
   },

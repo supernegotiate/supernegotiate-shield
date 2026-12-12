@@ -24,6 +24,18 @@ describe('chrome extension package', () => {
     expect(manifest.content_scripts[0].matches).toEqual(
       expect.arrayContaining(['https://chatgpt.com/*', 'https://chat.openai.com/*', 'https://claude.ai/*', 'https://gemini.google.com/*']),
     )
+    expect(manifest.name).toBe('SuperNegotiate Shield — AI Anonymizer for Procurement')
+    expect(manifest.short_name).toBe('SN Shield')
+    expect(manifest.description.length).toBeLessThanOrEqual(132)
+    expect(manifest.homepage_url).toBe('https://web-production-1d2d26c8.up.railway.app')
+    expect(manifest.permissions).toEqual(['storage'])
+    expect(manifest.optional_host_permissions).toBeUndefined()
+    expect(JSON.stringify(manifest)).not.toContain('<all_urls>')
+    expect(JSON.stringify(manifest)).not.toContain('https://*/*')
+    const names = Object.keys(zip.files).filter((name) => !name.endsWith('/'))
+    expect(names).toContain('manifest.json')
+    expect(names.some((name) => name.includes('.DS_Store') || name.split('/').some((part) => part.startsWith('.')))).toBe(false)
+    expect(names.some((name) => name !== 'manifest.json' && name.endsWith('/manifest.json'))).toBe(false)
     expect(manifest.content_scripts[0].js).toEqual(['fallback.js', 'content.js'])
     expect(await zip.file('fallback.js')!.async('string')).toContain('ShieldFallback')
     expect(await zip.file('popup.js')!.async('string')).toContain('web-production-1d2d26c8.up.railway.app')
